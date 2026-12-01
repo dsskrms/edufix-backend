@@ -1,5 +1,6 @@
 package com.edufix.prjctEdufix;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -12,13 +13,17 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/api/ping").permitAll()
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
+    SecurityFilterChain filterChain(HttpSecurity http,
+                                    @Value("${app.auth.enabled:false}") boolean authEnabled) throws Exception {
+        http.csrf(csrf -> csrf.disable());
+        if (authEnabled) {
+            http.authorizeHttpRequests(a -> a
+                            .requestMatchers("/actuator/health", "/api/ping").permitAll()
+                            .anyRequest().authenticated())
+                    .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
+        } else {
+            http.authorizeHttpRequests(a -> a.anyRequest().permitAll());
+        }
         return http.build();
     }
 }
